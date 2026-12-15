@@ -1,0 +1,420 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b55">
+<link rel="manifest" href="./manifest.json">
+<title>MyLife Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7f4;color:#18372d;font-family:system-ui,sans-serif}
+header{background:#176b55;color:white;padding:25px 20px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:25px}
+header p{margin:5px 0;color:#d5eee4}
+main{max-width:680px;margin:auto;padding:15px}
+.card{background:white;border-radius:17px;padding:18px;margin:13px 0;box-shadow:0 3px 14px #18372d0c}
+h2{font-size:17px;margin:0 0 14px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 5px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #d8e5dd;border-radius:10px;font:inherit;background:white;color:#18372d}
+textarea{min-height:65px}
+button{border:0;border-radius:10px;padding:13px 16px;font-weight:700;cursor:pointer}
+.primary{background:#176b55;color:white;width:100%;margin-top:14px}
+.secondary{background:#e6f2ec;color:#176b55}
+.danger{background:#fff0ed;color:#ad4033}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric{background:#eaf4ee;padding:12px;border-radius:12px}
+.metric strong{display:block;font-size:23px}
+.muted{font-size:12px;color:#71847a}
+.entry{padding:13px 0;border-bottom:1px solid #e7eee9}
+.entry:last-child{border:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+#auth{max-width:430px;margin:45px auto}
+#app{display:none}
+#message{font-size:13px;color:#176b55;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌿 MyLife Tracker</h1>
+<p>Your private daily wellness journal</p>
+</header>
+
+<main>
+<section id="auth" class="card">
+<h2 id="authTitle">🔐 Welcome</h2>
+<p class="muted" id="authDescription">Your health records are encrypted on this device.</p>
+<form id="authForm">
+<label for="password">Password</label>
+<input id="password" type="password" minlength="10" autocomplete="current-password" required placeholder="Enter a strong password">
+<div id="confirmWrap" hidden>
+<label for="confirmPassword">Confirm password</label>
+<input id="confirmPassword" type="password" minlength="10" autocomplete="new-password">
+</div>
+<button class="primary" id="authButton">Unlock my tracker</button>
+<p id="authMessage" aria-live="polite"></p>
+</form>
+</section>
+
+<section id="app">
+<div class="card">
+<div class="actions" style="justify-content:space-between;align-items:center">
+<div><strong>📅 Daily dashboard</strong><div class="muted">Your wellness at a glance</div></div>
+<button class="secondary" id="lockButton">🔒 Lock</button>
+</div>
+<label for="date">Select date</label>
+<input type="date" id="date">
+<div class="grid" style="margin-top:14px">
+<div class="metric"><span class="muted">Latest weight</span><strong id="latestWeight">—</strong><span class="muted">kg</span></div>
+<div class="metric"><span class="muted">Days tracked</span><strong id="daysTracked">0</strong><span class="muted">entries</span></div>
+</div>
+</div>
+
+<form id="tracker">
+<section class="card">
+<h2>🥗 Food diary</h2>
+<label>Breakfast</label><textarea id="breakfast"></textarea>
+<label>Lunch</label><textarea id="lunch"></textarea>
+<label>Dinner</label><textarea id="dinner"></textarea>
+<label>Snacks</label><textarea id="snacks"></textarea>
+<div class="grid">
+<div><label>Water (glasses)</label><input id="water" type="number" min="0" max="100"></div>
+<div><label>Calories (optional)</label><input id="calories" type="number" min="0"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>❤️ Health journal</h2>
+<div class="grid">
+<div><label>Weight (kg)</label><input id="weight" type="number" min="0" max="500" step="0.1"></div>
+<div><label>Sleep (hours)</label><input id="sleep" type="number" min="0" max="24" step="0.5"></div>
+<div><label>Exercise (minutes)</label><input id="exercise" type="number" min="0"></div>
+<div><label>Energy</label><select id="energy"><option value="">Choose</option><option>Low</option><option>Normal</option><option>High</option></select></div>
+</div>
+<label>Symptoms / observations</label><textarea id="symptoms"></textarea>
+<label>Medication / supplements</label><textarea id="medication"></textarea>
+</section>
+
+<section class="card">
+<h2>😊 Mood journal</h2>
+<label>How are you feeling?</label>
+<select id="mood">
+<option value="">Choose mood</option>
+<option>😄 Very happy</option><option>🙂 Happy</option>
+<option>😐 Neutral</option><option>😔 Sad</option>
+<option>😣 Stressed</option><option>😴 Tired</option>
+</select>
+<label>Stress level (1–10)</label>
+<input id="stress" type="number" min="1" max="10">
+<label>Daily thoughts</label><textarea id="notes"></textarea>
+<button class="primary">💾 Save encrypted daily entry</button>
+<p id="message" aria-live="polite"></p>
+</section>
+</form>
+
+<section class="card">
+<h2>📈 Previous entries</h2>
+<div id="history"><p class="muted">No entries yet.</p></div>
+</section>
+
+<section class="card">
+<h2>🔐 Privacy & backup</h2>
+<p class="muted">Your records are encrypted before being saved on this device.</p>
+<div class="actions">
+<button class="secondary" id="backupButton">Export encrypted backup</button>
+<button class="secondary" id="restoreButton">Restore backup</button>
+</div>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
+<p id="backupMessage" class="muted"></p>
+</section>
+</section>
+</main>
+
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const DB='mylife-private-vault';
+const STORE='vault';
+const ITERATIONS=310000;
+const FIELDS=[
+'breakfast','lunch','dinner','snacks','water','calories',
+'weight','sleep','exercise','energy','symptoms','medication',
+'mood','stress','notes'
+];
+
+let entries={};
+let cryptoKey=null;
+let lastActivity=Date.now();
+let lockTimer=null;
+let authMode='login';
+
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore(STORE);
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function dbGet(key){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readonly');
+  const req=tx.objectStore(STORE).get(key);
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function dbSet(key,value){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).put(value,key);
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+async function dbDelete(key){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).delete(key);
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+
+function bytes(n){
+ return crypto.getRandomValues(new Uint8Array(n));
+}
+function toBase64(data){
+ let binary='';
+ new Uint8Array(data).forEach(b=>binary+=String.fromCharCode(b));
+ return btoa(binary);
+}
+function fromBase64(s){
+ return Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+}
+async function deriveKey(password,salt){
+ const material=await crypto.subtle.importKey(
+  'raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']
+ );
+ return crypto.subtle.deriveKey({
+  name:'PBKDF2',salt,iterations:ITERATIONS,hash:'SHA-256'
+ },material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptObject(object,key){
+ const iv=bytes(12);
+ const data=new TextEncoder().encode(JSON.stringify(object));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data);
+ return {iv:toBase64(iv),cipher:toBase64(encrypted)};
+}
+async function decryptObject(record,key){
+ const decrypted=await crypto.subtle.decrypt({
+  name:'AES-GCM',iv:fromBase64(record.iv)
+ },key,fromBase64(record.cipher));
+ return JSON.parse(new TextDecoder().decode(decrypted));
+}
+async function saveVault(){
+ const encrypted=await encryptObject({check:'MYLIFE-VAULT-1',entries},cryptoKey);
+ await dbSet('data',encrypted);
+}
+
+function setAuthMode(mode){
+ authMode=mode;
+ $('confirmWrap').hidden=mode!=='setup';
+ $('authTitle').textContent=mode==='setup'?'🔐 Create your password':'🔐 Welcome back';
+ $('authDescription').textContent=mode==='setup'
+ ?'Choose a strong password. You cannot recover it if forgotten without an exported backup.'
+ :'Enter your password to decrypt your private health journal.';
+ $('authButton').textContent=mode==='setup'?'Create secure vault':'Unlock my tracker';
+ $('password').value='';
+ $('confirmPassword').value='';
+ $('authMessage').textContent='';
+}
+async function initialize(){
+ if(!crypto.subtle || !indexedDB){
+  $('authMessage').textContent='Secure storage requires a modern browser and HTTPS.';
+  return;
+ }
+ const stored=await dbGet('data');
+ const salt=await dbGet('salt');
+ setAuthMode(stored&&salt?'login':'setup');
+}
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const password=$('password').value;
+ const msg=$('authMessage');
+ msg.textContent='Working securely…';
+ try{
+  if(authMode==='setup'){
+   if(password.length<10)throw Error('Use at least 10 characters.');
+   if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');
+   const salt=bytes(16);
+   cryptoKey=await deriveKey(password,salt);
+   entries={};
+   await dbSet('salt',toBase64(salt));
+   await saveVault();
+  }else{
+   const salt=fromBase64(await dbGet('salt'));
+   cryptoKey=await deriveKey(password,salt);
+   const stored=await dbGet('data');
+   const payload=await decryptObject(stored,cryptoKey);
+   if(payload.check!=='MYLIFE-VAULT-1'||!payload.entries)throw Error('Invalid vault');
+   entries=payload.entries;
+  }
+  $('password').value='';
+  $('confirmPassword').value='';
+  $('auth').style.display='none';
+  $('app').style.display='block';
+  loadDate();render();
+  lastActivity=Date.now();startLockTimer();
+ }catch(err){
+  cryptoKey=null;
+  msg.textContent=authMode==='login'?'Incorrect password or damaged vault.':'Error: '+err.message;
+ }
+});
+
+function today(){
+ const d=new Date();
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function loadDate(){
+ $('date').value=today();
+ loadEntry();
+}
+function loadEntry(){
+ const data=entries[$('date').value]||{};
+ FIELDS.forEach(id=>$(id).value=data[id]??'');
+ $('message').textContent='';
+}
+$('date').addEventListener('change',loadEntry);
+
+$('tracker').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!cryptoKey)return;
+ const data={};
+ FIELDS.forEach(id=>data[id]=$(id).value);
+ entries[$('date').value]=data;
+ try{
+  await saveVault();
+  $('message').textContent='✓ Saved and encrypted successfully.';
+  render();
+ }catch(err){
+  $('message').textContent='Could not save. Please try again.';
+ }
+});
+
+function render(){
+ const dates=Object.keys(entries).sort().reverse();
+ $('daysTracked').textContent=dates.length;
+ const latest=dates.find(d=>entries[d].weight);
+ $('latestWeight').textContent=latest?entries[latest].weight:'—';
+ const history=$('history');
+ history.replaceChildren();
+ if(!dates.length){
+  history.textContent='No entries yet. Start tracking today!';
+  return;
+ }
+ dates.forEach(date=>{
+  const d=entries[date];
+  const item=document.createElement('div');item.className='entry';
+  const heading=document.createElement('strong');heading.textContent=date;
+  const detail=document.createElement('p');detail.className='muted';
+  detail.textContent=[
+   d.weight?'⚖️ '+d.weight+' kg':'',
+   d.mood||'',d.sleep?'😴 '+d.sleep+'h sleep':'',
+   d.exercise?'🏃 '+d.exercise+' min':''
+  ].filter(Boolean).join(' · ')||'Journal entry';
+  const edit=document.createElement('button');edit.className='secondary';
+  edit.textContent='View / Edit';
+  edit.addEventListener('click',()=>{
+   $('date').value=date;loadEntry();
+   $('tracker').scrollIntoView({behavior:'smooth'});
+  });
+  item.append(heading,detail,edit);history.append(item);
+ });
+}
+
+function lock(){
+ if(!cryptoKey)return;
+ cryptoKey=null;
+ entries={};
+ if(lockTimer)clearTimeout(lockTimer);
+ $('app').style.display='none';
+ $('auth').style.display='block';
+ setAuthMode('login');
+}
+function startLockTimer(){
+ if(lockTimer)clearTimeout(lockTimer);
+ lockTimer=setTimeout(lock,5*60*1000);
+}
+function activity(){
+ if(!cryptoKey)return;
+ lastActivity=Date.now();
+ startLockTimer();
+}
+['click','keydown','touchstart'].forEach(event=>
+ document.addEventListener(event,activity,{passive:true})
+);
+$('lockButton').addEventListener('click',lock);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'&&cryptoKey)lock();
+});
+
+$('backupButton').addEventListener('click',async()=>{
+ try{
+  const backup={
+   format:'MYLIFE-ENCRYPTED-BACKUP-1',
+   iterations:ITERATIONS,
+   salt:await dbGet('salt'),
+   data:await dbGet('data')
+  };
+  const blob=new Blob([JSON.stringify(backup)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='mylife-encrypted-backup.json';a.click();
+  URL.revokeObjectURL(url);
+  $('backupMessage').textContent='Encrypted backup exported. Keep it somewhere safe.';
+ }catch(e){$('backupMessage').textContent='Backup failed.';}
+});
+
+$('restoreButton').addEventListener('click',()=>$('backupFile').click());
+$('backupFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ try{
+  const backup=JSON.parse(await file.text());
+  if(backup.format!=='MYLIFE-ENCRYPTED-BACKUP-1'||
+     backup.iterations!==ITERATIONS||!backup.salt||!backup.data)
+   throw Error('Invalid backup format');
+  const password=prompt('Enter the password used when this backup was created:');
+  if(password===null)return;
+  const key=await deriveKey(password,fromBase64(backup.salt));
+  const payload=await decryptObject(backup.data,key);
+  if(payload.check!=='MYLIFE-VAULT-1')throw Error('Incorrect password');
+  if(!confirm('Replace the current vault with this backup?'))return;
+  await dbSet('salt',backup.salt);
+  await dbSet('data',backup.data);
+  entries=payload.entries;cryptoKey=key;
+  render();loadDate();
+  $('backupMessage').textContent='Backup restored.';
+ }catch(err){
+  $('backupMessage').textContent='Restore failed: invalid backup or password.';
+ }finally{e.target.value='';}
+});
+
+initialize().catch(()=>setAuthMode('setup'));
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+ });
+}
+</script>
+</body>
+</html>

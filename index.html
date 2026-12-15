@@ -395,6 +395,7 @@ function render(){
   });
   item.append(heading,detail,edit);history.append(item);
  });
+  renderComparison();
 }
 
 function lock(){
@@ -464,6 +465,230 @@ $('backupFile').addEventListener('change',async e=>{
   $('backupMessage').textContent='Restore failed: invalid backup or password.';
  }finally{e.target.value='';}
 });
+
+// MYLIFE DATA COMPARISON
+
+let comparisonRows = [];
+
+function localDate(date) {
+  const d = new Date(date);
+  return [
+    d.getFullYear(),
+    String(d.getMonth()+1).padStart(2,'0'),
+    String(d.getDate()).padStart(2,'0')
+  ].join('-');
+}
+
+function shiftDate(date, days) {
+  const d = new Date(date + 'T12:00:00');
+  d.setDate(d.getDate()+days);
+  return localDate(d);
+}
+
+function setComparisonDates() {
+  const period = $('comparePeriod').value;
+  const end = today();
+  let start = end;
+
+  if(period === 'day') start = shiftDate(end,-6);
+  if(period === 'week') start = shiftDate(end,-55);
+  if(period === 'month') {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth()-5);
+    start = localDate(d);
+  }
+
+  if(period !== 'custom') {
+    $('compareFrom').value = start;
+    $('compareTo').value = end;
+  }
+  renderComparison();
+}
+
+function average(values) {
+  const valid = values
+    .filter(v => v !== '' && v !== null && v !== undefined)
+    .map(Number)
+    .filter(Number.isFinite);
+
+  if(!valid.length) return '—';
+
+  return (valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1);
+}
+
+function mostCommon(values) {
+  const valid = values.filter(Boolean);
+  if(!valid.length) return '—';
+
+  const counts = {};
+  valid.forEach(v => counts[v]=(counts[v]||0)+1);
+
+  return Object.keys(counts)
+    .sort((a,b)=>counts[b]-counts[a])[0];
+}
+
+function comparisonGroup(date, period) {
+  if(period === 'day') return date;
+
+  const d = new Date(date+'T12:00:00');
+
+  if(period === 'month') {
+    return date.slice(0,7);
+  }
+
+  // Monday is the beginning of the week.
+  const day = (d.getDay()+6)%7;
+  d.setDate(d.getDate()-day);
+  return 'Week of '+localDate(d);
+}
+
+function renderComparison() {
+  if(!cryptoKey) return;
+
+  const from = $('compareFrom').value;
+  const to = $('compareTo').value;
+  const period = $('comparePeriod').value;
+  const body = $('comparisonBody');
+
+  body.replaceChildren();
+  comparisonRows = [];
+
+  if(!from || !to || from > to) {
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=9;
+    td.textContent='Please select a valid date range.';
+    td.style.padding='12px';
+    tr.append(td);
+    body.append(tr);
+    $('comparisonSummary').textContent='';
+    return;
+  }
+
+  const groups={};
+
+  Object.keys(entries).sort().forEach(date=>{
+    if(date < from || date > to) return;
+
+    const key=comparisonGroup(date,period);
+    if(!groups[key]) groups[key]=[];
+    groups[key].push(entries[date]);
+  });
+
+  const keys=Object.keys(groups).sort();
+
+  if(!keys.length) {
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=9;
+    td.textContent='No saved entries in this date range.';
+    td.style.padding='12px';
+    tr.append(td);
+    body.append(tr);
+    $('comparisonSummary').textContent='Save daily entries to see comparisons.';
+    return;
+  }
+
+  keys.forEach(key=>{
+    const records=groups[key];
+
+    const row={
+      period:key,
+      weight:average(records.map(x=>x.weight)),
+      calories:average(records.map(x=>x.calories)),
+      water:average(records.map(x=>x.water)),
+      sleep:average(records.map(x=>x.sleep)),
+      exercise:average(records.map(x=>x.exercise)),
+      stress:average(records.map(x=>x.stress)),
+      mood:mostCommon(records.map(x=>x.mood)),
+      energy:mostCommon(records.map(x=>x.energy)),
+      entries:records.length
+    };
+
+    comparisonRows.push(row);
+
+    const tr=document.createElement('tr');
+    const values=[
+      row.period,
+      row.weight==='—'?'—':row.weight+' kg',
+      row.calories,
+      row.water,
+      row.sleep,
+      row.exercise,
+      row.stress,
+      row.mood,
+      row.energy
+    ];
+
+    values.forEach((value,index)=>{
+      const td=document.createElement('td');
+      td.textContent=value;
+      td.style.padding='11px';
+      td.style.borderBottom='1px solid #e7eee9';
+      if(index===0) td.style.fontWeight='700';
+      tr.append(td);
+    });
+
+    body.append(tr);
+  });
+
+  const total=keys.reduce((sum,key)=>sum+groups[key].length,0);
+  $('comparisonSummary').textContent=
+    total+' saved entries across '+keys.length+
+    ' comparison periods. Numeric values are averages; mood and energy show the most frequent recorded value.';
+}
+
+$('comparePeriod').addEventListener('change',setComparisonDates);
+$('compareButton').addEventListener('click',renderComparison);
+
+$('compareFrom').addEventListener('change',()=>{
+  $('comparePeriod').value='custom';
+  renderComparison();
+});
+
+$('compareTo').addEventListener('change',()=>{
+  $('comparePeriod').value='custom';
+  renderComparison();
+});
+
+$('exportComparison').addEventListener('click',()=>{
+  if(!comparisonRows.length) {
+    $('comparisonSummary').textContent='No comparison data to export.';
+    return;
+  }
+
+  const headers=[
+    'Period','Weight (kg)','Calories','Water (glasses)',
+    'Sleep (hours)','Exercise (minutes)','Stress',
+    'Mood','Energy','Saved entries'
+  ];
+
+  const rows=comparisonRows.map(r=>[
+    r.period,r.weight,r.calories,r.water,r.sleep,
+    r.exercise,r.stress,r.mood,r.energy,r.entries
+  ]);
+
+  const csv=[headers,...rows]
+    .map(row=>row.map(value=>
+      '"'+String(value??'').replace(/"/g,'""')+'"'
+    ).join(',')).join('\r\n');
+
+  const blob=new Blob(['\uFEFF'+csv],{
+    type:'text/csv;charset=utf-8'
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='mylife-health-comparison.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Initial comparison defaults
+$('compareFrom').value=shiftDate(today(),-6);
+$('compareTo').value=today();
 
 initialize().catch(()=>setAuthMode('setup'));
 

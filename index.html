@@ -120,6 +120,63 @@ button{border:0;border-radius:10px;padding:13px 16px;font-weight:700;cursor:poin
 <div id="history"><p class="muted">No entries yet.</p></div>
 </section>
 
+<section class="card" id="comparison">
+  <h2>📊 Health Data Comparison</h2>
+  <p class="muted">Compare your actual saved health records over time.</p>
+
+  <label for="comparePeriod">Comparison period</label>
+  <select id="comparePeriod">
+    <option value="day">Daily</option>
+    <option value="week">Weekly</option>
+    <option value="month">Monthly</option>
+    <option value="custom">Custom date range</option>
+  </select>
+
+  <div class="grid">
+    <div>
+      <label for="compareFrom">From date</label>
+      <input type="date" id="compareFrom">
+    </div>
+    <div>
+      <label for="compareTo">To date</label>
+      <input type="date" id="compareTo">
+    </div>
+  </div>
+
+  <button class="primary" id="compareButton">Compare my data</button>
+
+  <div style="overflow-x:auto;margin-top:18px">
+    <table id="comparisonTable"
+      style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead>
+        <tr style="background:#eaf4ee;text-align:left">
+          <th style="padding:11px">Period</th>
+          <th style="padding:11px">Weight</th>
+          <th style="padding:11px">Calories</th>
+          <th style="padding:11px">Water</th>
+          <th style="padding:11px">Sleep</th>
+          <th style="padding:11px">Exercise</th>
+          <th style="padding:11px">Stress</th>
+          <th style="padding:11px">Mood</th>
+          <th style="padding:11px">Energy</th>
+        </tr>
+      </thead>
+      <tbody id="comparisonBody">
+        <tr><td colspan="9" style="padding:12px">
+          Save some daily entries to start comparing.
+        </td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p id="comparisonSummary" class="muted"></p>
+
+  <button class="secondary" id="exportComparison">
+    Download comparison CSV
+  </button>
+</section>
+
+ 
 <section class="card">
 <h2>🔐 Privacy & backup</h2>
 <p class="muted">Your records are encrypted before being saved on this device.</p>
